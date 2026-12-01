@@ -11,7 +11,7 @@ How ShortageSignal runs day to day, and what to do when something breaks. For wh
 | CI | Every pull request and every change to `main` | GitHub Actions, `.github/workflows/ci.yml` | A pass or fail on the pull request. `main` only takes pull requests that pass |
 | Dashboard | Always on | Streamlit Community Cloud | Redeploys on every change to `main`, and downloads the data branch's files at most once an hour |
 | Power BI report | When you open it | Power BI Desktop on Windows | Nothing. Refresh pulls the data branch's files straight from GitHub |
-| Keep-awake | Every 4 hours, at 17 past | GitHub Actions, `.github/workflows/keep-awake.yml` | A screenshot of what it saw, kept with the run for 7 days. It opens the dashboard in a headless browser so Streamlit doesn't put it to sleep, and clicks the wake button if it's asleep |
+| Keep-awake | Every hour, at 17 past | GitHub Actions, `.github/workflows/keep-awake.yml` | A screenshot of what it saw, kept with the run for 7 days. It opens the dashboard in a headless browser so Streamlit doesn't put it to sleep, and clicks the wake button if it's asleep |
 
 Only one daily run happens at a time. A second one waits, and the weekly digest waits for a daily run that's still going.
 
@@ -110,7 +110,7 @@ The dashboard is `app/streamlit_app.py`, on Streamlit Community Cloud. It doesn'
 
 **Pipeline health:** the dashboard's Pipeline health tab shows the last 30 runs with their numbers and errors, the latest run's data checks, how fresh FDA's data is, and the code version and Claude model behind the results. A run that failed before it was logged is on the Actions page.
 
-**Keeping it awake:** Streamlit's free tier puts the app to sleep when nobody visits. The keep-awake workflow visits every 4 hours with a real browser, since a plain ping doesn't count. It only passes when the dashboard's own Risk flags tab shows up, so a run that fails, which emails you, means the app didn't load. To check it, run **Keep the dashboard awake** from the Actions tab, read its log, and open the screenshot kept with the run.
+**Keeping it awake:** Streamlit's free tier puts the app to sleep when nobody visits. The keep-awake workflow visits every hour with a real browser, since a plain ping doesn't count. It only passes when the dashboard's own Risk flags tab shows up, so a run that fails, which emails you, means the app didn't load. To check it, run **Keep the dashboard awake** from the Actions tab, read its log, and open the screenshot kept with the run.
 
 **If the dashboard is down,** open the app's **Manage app** panel on Streamlit and check the logs, then use **Reboot app**. If a file it needs is missing from the data branch, the last daily run probably failed.
 
