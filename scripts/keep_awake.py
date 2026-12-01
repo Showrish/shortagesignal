@@ -2,7 +2,7 @@
 
 Streamlit Community Cloud puts an app to sleep after a stretch with no visitors. A sleeping
 app shows a page with a "get this app back up" button instead of the dashboard, and a plain
-HTTP ping doesn't count as a visit. So GitHub Actions runs this every 4 hours: it opens the
+HTTP ping doesn't count as a visit. So GitHub Actions runs this every hour: it opens the
 app in a headless browser, clicks that button if it's there, and then checks that the
 dashboard itself really shows up before staying long enough to count as a visitor.
 
