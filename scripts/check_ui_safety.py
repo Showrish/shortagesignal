@@ -12,9 +12,9 @@ import re
 import sys
 
 MUST_KEEP = [
-    "watch list, not a prediction",
-    "That's a fact, not a prediction.",
-    "A same-drug-name match is a lead to check, not a confirmed overlap.",
+    "treat this as a list to keep an eye on",
+    "The shortage already exists, so nothing here is a forecast.",
+    "A same-drug-name match is only a lead, so check it before relying on it.",
     "From drugs recalled since 2020 that have had a full year since their report",
     "FDA drops resolved shortages after a while",
     "How Claude read the question",
