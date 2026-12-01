@@ -50,7 +50,7 @@ VIEWS = {   # table name in the SQL -> file on the data branch
     "shortages_current": "shortages_current.parquet",
 }
 # Chart colors come from the native light/dark theme, not fixed RGB values.
-FLAG_LABELS = {"high": "🔴 High", "watch": "🟠 Watch", "low": "⚪ Low"}
+FLAG_LABELS = {"high": "High", "watch": "Watch", "low": "Low"}
 BOARD_SIZE = 10   # recalls shown on the Current exposure board; the table has all of them
 MATCH_LABELS = {"package": "Same package", "product": "Same product",
                 "drug_and_firm": "Same drug and company", "drug": "Same drug name only"}
@@ -199,9 +199,9 @@ with flags:
     days = st.selectbox("Recalls reported in the last", [30, 60, 90, 365], index=1,
                         format_func=lambda n: f"{n} days", width=240)
     since = date.today() - timedelta(days=days)
-    st.markdown("Two different questions. **Current exposure:** which recalls hit a drug that's "
-                "already short, and how sure is the match? **Future monitoring:** which recalls are "
-                "worth watching for a shortage that hasn't happened yet?")
+    st.markdown("Current exposure shows recalls of drugs that are already short, and how sure "
+                "each match is. Future monitoring shows recalls worth watching for a shortage that "
+                "hasn't happened yet.")
     # current exposure: a link to a listing FDA has on its shortage list now, the same test the
     # high flag uses, with the strongest link first (1 is the same package, 4 the same drug name)
     exposed = con.execute("""
@@ -233,13 +233,14 @@ with flags:
         ORDER BY reported DESC
     """, [since]).df()
     watch_count = int((recent["flag"] == "watch").sum())
-    exposure, monitoring = st.tabs([f"🔴 Current exposure ({len(exposed)})",
-                                    f"🟠 Future monitoring ({watch_count})"])
+    exposure, monitoring = st.tabs([f"Current exposure ({len(exposed)})",
+                                    f"Future monitoring ({watch_count})"])
 
     with exposure:
         st.badge("Already short", color="red")
         st.markdown("Recalls of a drug that's **on FDA's shortage list right now**, so the recall can "
-                    "make that shortage worse. That's a fact, not a prediction. The strongest match "
+                    "make that shortage worse. The shortage already exists, so nothing here is a forecast. "
+                    "The strongest match "
                     "comes first.")
         if exposed.empty:
             st.markdown(f"No recall in the last {days} days hit a drug that's already short.")
@@ -255,7 +256,7 @@ with flags:
             a.markdown("The recall's NDC codes match the shortage listing's.")
             c.markdown("The weakest match: it can join different products, like an injection "
                        "and a patch of the same drug.")
-            st.markdown("A same-drug-name match is a lead to check, not a confirmed overlap.")
+            st.markdown("A same-drug-name match is only a lead, so check it before relying on it.")
             shown = exposed.copy()
             shown["level"] = shown["level"].map(MATCH_LABELS)
             shown["drug"] = shown["drug"].fillna("(not named)").str.capitalize()
@@ -298,11 +299,11 @@ with flags:
     with monitoring:
         bt = backtest_numbers() or {}
         rates, lead = bt.get("rate_by_flag", {}), bt.get("lead_days") or {}
-        sentence = "🟠 **Watch:** an injectable whose drug isn't short now."
+        sentence = "A watch flag goes to an injectable whose drug isn't short now."
         if rates.get("watch") and rates.get("low"):
-            sentence += (f" {100 * rates['watch']:.1f} in 100 see their drug go short within a year, "
-                         f"against {100 * rates['low']:.1f} in 100 for other recalls")
-            sentence += (f", and when it happens, the shortage comes a median of {lead['median']} days "
+            sentence += (f" Of past watch flags, {100 * rates['watch']:.1f} in 100 saw their drug go short "
+                         f"within a year, against {100 * rates['low']:.1f} in 100 for other recalls")
+            sentence += (f", and when it happened, the shortage came a median of {lead['median']} days "
                          "after the recall's report." if lead.get("median") else ".")
         st.markdown(sentence)
         if rates.get("watch"):
@@ -310,7 +311,7 @@ with flags:
                        "counting a shortage of the same drug given the same way. They describe this "
                        "dataset: FDA drops resolved shortages after a while, so older years are "
                        "undercounted.")
-        st.markdown("Most watch flags never lead to a shortage, so this is a watch list, not a prediction.")
+        st.markdown("Most watch flags never lead to a shortage, so treat this as a list to keep an eye on.")
         also_low = st.checkbox("Also show low flags: recalls that are neither short nor injectable")
         view = recent[recent["flag"].isin(["watch", "low"] if also_low else ["watch"])].copy()
         view["flag"] = view["flag"].map(FLAG_LABELS)
@@ -373,7 +374,7 @@ with weekly:
     st.markdown(
             "This is a control chart of recall events per week, by the week FDA reported them. "
             "The gray long-dashed lines mark the normal range, set from the two years before the last "
-            "13 weeks. A **blue diamond** is a week outside that range, which is worth a closer look. "
+            "13 weeks. A blue diamond marks a week outside that range. "
             "Events are counted instead of recall numbers, since one event can cover hundreds of "
             "products.")
     st.altair_chart((lines + unusual).properties(height=320)
@@ -404,9 +405,9 @@ with follows:
         st.markdown(
             "Each drug in each recall event is followed for a year to see whether FDA posted a "
             "shortage of that same drug. A pharmacy recalling 298 products that cover 40 drugs "
-            "counts as 40 recalled drugs, not 298 and not 1. Recalls whose drug couldn't be named "
-            "are left out. **Limits:** FDA's shortage feed mostly lists shortages that are still going "
-            "on, so ones that ended long ago are missing. Some links are by drug name only, so a "
+            "counts as 40 recalled drugs. Recalls whose drug couldn't be named "
+            "are left out. FDA's shortage feed mostly lists shortages that are still going "
+            "on, so the ones that ended long ago are missing. Some links are by drug name only, so a "
             "few could be coincidence. The pipeline has kept a daily copy of the shortage list "
             "since October 11, 2026, so every new shortage is kept from here on.")
         # Each bar's share sits inside it, in the page's background color, so it reads on the
@@ -613,15 +614,15 @@ with about:
 4. Links recalls to shortages of the same drug, by package, product, drug and firm, or drug.
 5. Splits recent recalls into current exposure, a drug that's already short, and future
    monitoring, an injectable worth watching, and charts weekly recall events.
-6. Runs 16 data quality checks, and saves nothing if one fails.
+6. Runs 16 data quality checks, and saves nothing if an error check fails.
 
 Every Monday, a digest of the week goes out by email, with an Excel list of items that need a
 look. The **Ask the data** tab answers questions in plain English with SQL that Claude writes,
 over a locked, read-only copy of the tables. The **Pipeline health** tab shows each recent run,
 its data checks, and the code and Claude versions behind the numbers.
 
-**Data:** [openFDA](https://open.fda.gov/) drug enforcement reports, drug shortages and the NDC
-directory. Everything is public, and nothing here is medical advice.
+The data is public, from [openFDA](https://open.fda.gov/): drug enforcement reports, drug shortages
+and the NDC directory. Nothing here is medical advice.
 """)
 
 # ---------------------------------------------------------------- footer
@@ -644,4 +645,4 @@ if LINKEDIN_URL:
     # A link without https:// would open as a page inside the app, so add it if it's missing.
     linkedin = LINKEDIN_URL if LINKEDIN_URL.startswith("http") else "https://" + LINKEDIN_URL
     links.insert(0, f"[LinkedIn]({linkedin})")
-st.markdown("Built by Showrish Reddy Sampath · " + " · ".join(links))
+st.markdown("Built by Showrish Reddy Sampath  |  " + "  |  ".join(links))
