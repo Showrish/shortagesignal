@@ -5,6 +5,7 @@ Every notable change, newest first. Each release moves the Unreleased items unde
 ## [Unreleased]
 
 ### Changed
+- The README reads plainer, without bold openers or dot separators, and its test count, eval scores, tabs and repo map are up to date
 - The keep-awake workflow visits the dashboard every hour instead of every 4 hours, since the app fell asleep between visits
 - The dashboard's wording is plainer: no emoji in its labels, no bold label openers, and its caveats as plain sentences with the same meaning. The About tab now says only an error check stops the save
 
